@@ -1,0 +1,35 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: sphere-lite-postgres
+    environment:
+      POSTGRES_DB: sphere_lite
+      POSTGRES_USER: sphere
+      POSTGRES_PASSWORD: sphere
+    ports:
+      - "5432:5432"
+    volumes:
+      - sphere_pg_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U sphere -d sphere_lite"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  app:
+    build: .
+    container_name: sphere-lite-api
+    depends_on:
+      postgres:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:postgresql://postgres:5432/sphere_lite
+      DB_USERNAME: sphere
+      DB_PASSWORD: sphere
+      JWT_SECRET: sphere-lite-demo-secret-key-should-be-changed-in-production-2026
+      JWT_EXPIRATION_MS: 86400000
+    ports:
+      - "8080:8080"
+
+volumes:
+  sphere_pg_data:
